@@ -2,9 +2,10 @@
 
 # Inkwren
 
-A small cross-platform PDF reader (Windows, macOS, Linux) built with Tauri.
-It reads PDFs, annotates them, fills in forms, and signs. Everything runs
-locally: no account, no network calls, no telemetry.
+A small, fast PDF reader for Windows, macOS and Linux, built with Tauri.
+It reads PDFs, marks them up, fills in forms and signs them. Everything runs
+on your computer: no account, no network calls, no telemetry. The Windows
+installer is under 5 MB.
 
 ## Features
 
@@ -16,7 +17,14 @@ locally: no account, no network calls, no telemetry.
 - **Pages**: rotate, reorder, delete, extract to a new PDF, append another PDF (sidebar toolbar).
 - **Flatten**: More > Save flattened copy bakes annotations and form fields into the pages.
 
-## Run it
+## Install
+
+There are no published releases yet. Build the installer yourself with
+`npm run app:build` (see below); on Windows it produces a per-user setup file
+that needs no administrator rights and registers Inkwren for `.pdf` files.
+Builds are not code-signed, so Windows SmartScreen warns on first run.
+
+## Build and run
 
 Prerequisites: Node 20+, a current stable Rust (`rustup update`), and the
 [Tauri system dependencies](https://tauri.app/start/prerequisites/) for your OS
@@ -26,6 +34,7 @@ Prerequisites: Node 20+, a current stable Rust (`rustup update`), and the
 npm install
 npm run app:dev      # desktop app with hot reload
 npm run app:build    # installers in src-tauri/target/release/bundle/
+npx tauri build --bundles nsis   # Windows setup .exe only (quicker)
 ```
 
 The UI also runs in a plain browser, which is the quickest way to work on it:
@@ -46,7 +55,8 @@ npm run dev          # http://localhost:5173  (saving downloads the file instead
 | Certificate signing | `src/certsign.js` | PKCS#7 detached signature via @signpdf and node-forge. Loaded on demand. |
 | Signature dialog | `src/signature.js` | Outputs a cropped transparent PNG. |
 | Icons | `src/icons.js` | Inline SVG icon set. |
-| Native shell | `src/platform.js`, `src-tauri/src/lib.rs` | Dialogs, raw-bytes file IO, "Open with", single instance, drag and drop, unsaved-changes guard. |
+| Native shell | `src/platform.js`, `src-tauri/src/lib.rs` | Native Open/Save dialogs, raw-bytes file IO limited to files the user chose, "Open with", single instance, drag and drop, navigation guard, unsaved-changes guard. |
+| Brand | `src/brand/icon.svg`, `src/style.css` | The logo (source for every app icon via `npx tauri icon src/brand/icon.svg`) and the colour palette as CSS variables, light and dark. |
 
 Saving: form values are written by PDF.js (`saveDocument`), annotations are then
 added by pdf-lib, the file is written to a temp file and renamed over the
@@ -56,7 +66,7 @@ target, and the view reloads from the saved bytes.
 
 `Ctrl+O` open, `Ctrl+S` save, `Ctrl+Shift+S` save as, `Ctrl+P` print, `Ctrl+W` close tab, `Ctrl+Tab` next tab,
 `Ctrl+F` find, `Enter` / `Shift+Enter` or `F3` next / previous match, `Ctrl +/-/0` zoom,
-`Ctrl+Z / Ctrl+Y` undo/redo, `Del` delete selection, `Esc` back to Select.
+`Ctrl+Z / Ctrl+Y` undo/redo, `Del` delete selection, `Esc` back to Select. `Enter` confirms a dialog.
 `PgUp` / `PgDn` / `Space` / `Home` / `End` and the arrow keys scroll; with an annotation selected the arrow keys nudge it (`Shift` for bigger steps).
 `Ctrl+wheel` and touchpad pinch zoom around the pointer. `Ctrl+1` actual size, `Ctrl+2` fit page (`Ctrl+0` fit width).
 Tools: `V` select, `P` pan, `H` highlight, `T` text, `D` draw, `R` rectangle, `E` ellipse,
@@ -72,11 +82,25 @@ Tools: `V` select, `P` pan, `H` highlight, `T` text, `D` draw, `R` rectangle, `E
 - Undo history is cleared by saving and by page edits.
 - XFA forms and PDF JavaScript are not supported (scripting is deliberately off).
 - Remembered signatures are kept in the app's local storage, unencrypted.
+- The app only reopens files you chose in it before (the 50 most recent); anything else has to be opened through Open, drag and drop, or "Open with".
 
 ## Security
 
-Inkwren treats every PDF as untrusted: it is offline, never runs scripts from a
-PDF, and can only touch files you explicitly chose. See [SECURITY.md](SECURITY.md).
+Inkwren treats every PDF as untrusted:
+
+- it makes no network requests, and its content policy blocks any;
+- JavaScript and XFA inside PDFs never run;
+- the window can only read or write files you chose yourself;
+- links open in your browser after you confirm, never inside the app;
+- annotation data read back from a file is validated before use.
+
+Details and how to report a problem: [SECURITY.md](SECURITY.md).
+
+## Contributing
+
+Issues and pull requests are welcome. `npm run dev` gives you the whole UI in a
+browser with hot reload, which is the quickest way to try a change; run
+`npm run build` and `cargo check` (in `src-tauri`) before opening a pull request.
 
 ## Licence
 

@@ -1,0 +1,9 @@
+node_modules/
+dist/
+public/
+src-tauri/target/
+src-tauri/gen/
+*.p12
+*.pfx
+*.pem
+.env

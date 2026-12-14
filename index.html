@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Inkwren</title>
+  </head>
+  <body>
+    <header id="toolbar">
+      <div class="group">
+        <button id="btnOpen" data-icon="open" title="Open (Ctrl+O)"></button>
+        <button id="btnSave" data-icon="save" title="Save (Ctrl+S)" data-doc></button>
+        <button id="btnSaveAs" data-icon="saveas" title="Save as (Ctrl+Shift+S)" data-doc></button>
+        <button id="btnPrint" data-icon="print" title="Print (Ctrl+P)" data-doc></button>
+      </div>
+      <div class="group">
+        <button id="btnSidebar" data-icon="sidebar" title="Pages and outline" data-doc></button>
+        <button id="btnPrev" data-icon="prev" title="Previous page" data-doc></button>
+        <input id="pageNum" type="number" min="1" value="1" aria-label="Page number" data-doc />
+        <span id="pageCount">/ 0</span>
+        <button id="btnNext" data-icon="next" title="Next page" data-doc></button>
+      </div>
+      <div class="group">
+        <button id="btnZoomOut" data-icon="zoomout" title="Zoom out (Ctrl+-)" data-doc></button>
+        <select id="zoom" aria-label="Zoom" data-doc>
+          <option value="width">Fit width</option>
+          <option value="page">Fit page</option>
+          <option value="0.5">50%</option>
+          <option value="0.75">75%</option>
+          <option value="1">100%</option>
+          <option value="1.25">125%</option>
+          <option value="1.5">150%</option>
+          <option value="2">200%</option>
+          <option value="3">300%</option>
+          <option value="4">400%</option>
+          <option value="custom" hidden></option>
+        </select>
+        <button id="btnZoomIn" data-icon="zoomin" title="Zoom in (Ctrl++)" data-doc></button>
+      </div>
+      <div class="group" id="tools">
+        <button data-tool="select" data-icon="select" title="Select, move and resize (V)" data-doc></button>
+        <button data-tool="pan" data-icon="pan" title="Pan: drag to scroll (P)" data-doc></button>
+        <button data-tool="highlight" data-icon="highlight" title="Highlight text, or drag a box on scans (H)" data-doc></button>
+        <button data-tool="text" data-icon="text" title="Add text; snaps onto form lines (T)" data-doc></button>
+        <button data-tool="ink" data-icon="ink" title="Freehand draw (D)" data-doc></button>
+        <button data-tool="rect" data-icon="rect" title="Rectangle (R)" data-doc></button>
+        <button data-tool="ellipse" data-icon="ellipse" title="Ellipse (E)" data-doc></button>
+        <button data-tool="line" data-icon="line" title="Line (L)" data-doc></button>
+        <button data-tool="arrow" data-icon="arrow" title="Arrow (A)" data-doc></button>
+        <button data-tool="note" data-icon="note" title="Sticky note (N)" data-doc></button>
+        <button data-tool="check" data-icon="check" title="Check mark (C)" data-doc></button>
+        <button data-tool="date" data-icon="date" title="Insert today's date" data-doc></button>
+        <button id="btnSign" data-icon="sign" title="Signature or initials (S)" data-doc></button>
+      </div>
+      <div class="group" id="props">
+        <span id="swatches"></span>
+        <input id="color" type="color" value="#d32f2f" title="Custom colour" />
+        <select id="strokeWidth" title="Line width"><option value="1">1 px</option><option value="2" selected>2 px</option><option value="4">4 px</option><option value="8">8 px</option></select>
+        <select id="fontSize" title="Text size"><option>8</option><option>10</option><option selected>12</option><option>14</option><option>18</option><option>24</option><option>36</option></select>
+      </div>
+      <div class="group">
+        <button id="btnUndo" data-icon="undo" title="Undo (Ctrl+Z)"></button>
+        <button id="btnRedo" data-icon="redo" title="Redo (Ctrl+Y)"></button>
+        <button id="btnDelete" data-icon="delete" title="Delete selected (Del)"></button>
+      </div>
+      <div class="group grow">
+        <input id="search" type="search" placeholder="Find" aria-label="Find in document" data-doc />
+        <span id="searchInfo"></span>
+        <button id="btnFindPrev" data-icon="up" title="Previous match (Shift+Enter)" data-doc></button>
+        <button id="btnFindNext" data-icon="down" title="Next match (Enter)" data-doc></button>
+        <button id="btnMore" data-icon="more" title="More"></button>
+      </div>
+    </header>
+
+    <nav id="tabs" hidden></nav>
+
+    <main>
+      <aside id="sidebar" hidden>
+        <div class="sideTabs">
+          <button data-side="pages" class="active">Pages</button>
+          <button data-side="outline">Outline</button>
+        </div>
+        <div id="pageTools">
+          <button id="btnRotate" data-icon="rotate" title="Rotate this page clockwise"></button>
+          <button id="btnPageUp" data-icon="up" title="Move this page earlier"></button>
+          <button id="btnPageDown" data-icon="down" title="Move this page later"></button>
+          <button id="btnPageDelete" data-icon="delete" title="Delete this page"></button>
+          <button id="btnExtract" data-icon="extract" title="Extract pages to a new PDF"></button>
+          <button id="btnInsert" data-icon="insert" title="Append another PDF"></button>
+        </div>
+        <div id="sidePages"></div>
+        <div id="sideOutline" hidden><p class="hint" id="noOutline">This document has no outline.</p></div>
+      </aside>
+      <div id="scroller">
+        <div id="empty">
+          <p>Drop a PDF here</p>
+          <button id="btnOpenEmpty">Open a PDF</button>
+          <div id="recent"></div>
+        </div>
+      </div>
+    </main>
+
+    <div id="menu" role="menu" hidden>
+      <button role="menuitem" data-action="flatten" data-doc>Save flattened copy&hellip;</button>
+      <button role="menuitem" data-action="certify" data-doc>Sign with certificate&hellip;</button>
+      <hr />
+      <button role="menuitem" data-action="theme">Dark theme</button>
+      <button role="menuitem" data-action="night">Night pages (invert)</button>
+    </div>
+
+    <dialog id="sigDialog">
+      <form method="dialog">
+        <h2>Signature or initials</h2>
+        <div id="sigSaved" hidden></div>
+        <div class="tabs" role="tablist">
+          <button type="button" data-tab="draw" class="active">Draw</button>
+          <button type="button" data-tab="type">Type</button>
+          <button type="button" data-tab="image">Image</button>
+        </div>
+        <section data-pane="draw">
+          <canvas id="sigCanvas" width="1000" height="360"></canvas>
+          <div class="sigRow">
+            <label>Ink
+              <select id="sigInk"><option value="#111111">Black</option><option value="#0b3d91">Blue</option></select>
+            </label>
+            <button type="button" id="sigClear">Clear</button>
+          </div>
+        </section>
+        <section data-pane="type" hidden>
+          <input id="sigText" type="text" placeholder="Type your name or initials" maxlength="60" />
+          <div class="sigRow">
+            <label>Style
+              <select id="sigFont">
+                <option value="'Segoe Script', 'Snell Roundhand', 'Brush Script MT', cursive">Script</option>
+                <option value="'Lucida Handwriting', 'Apple Chancery', 'Bradley Hand', cursive">Handwriting</option>
+                <option value="Georgia, 'Times New Roman', serif">Serif italic</option>
+              </select>
+            </label>
+          </div>
+          <canvas id="sigTypePreview" width="1000" height="240"></canvas>
+        </section>
+        <section data-pane="image" hidden>
+          <input id="sigFile" type="file" accept="image/png,image/jpeg,image/webp" />
+          <label class="check"><input id="sigKnockout" type="checkbox" checked /> Remove white background</label>
+          <canvas id="sigImagePreview" width="1000" height="360"></canvas>
+        </section>
+        <label class="check"><input id="sigRemember" type="checkbox" /> Keep this one for reuse on this computer</label>
+        <p id="sigHint" class="hint" role="alert" hidden></p>
+        <menu>
+          <button type="button" id="sigCancel">Cancel</button>
+          <button type="button" id="sigOk" class="primary">Place on page</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog id="askDialog">
+      <form method="dialog">
+        <p id="askMessage"></p>
+        <input id="askInput" type="text" autocomplete="off" />
+        <menu>
+          <button type="button" data-cancel>Cancel</button>
+          <button value="ok" type="submit" class="primary">OK</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog id="certDialog">
+      <form method="dialog">
+        <h2>Sign with certificate</h2>
+        <p class="hint">Adds a cryptographic signature from a .p12 / .pfx file and saves a signed copy. Any later change to that copy invalidates the signature, so do this last.</p>
+        <label class="field">Certificate file <input id="certFile" type="file" accept=".p12,.pfx,application/x-pkcs12" /></label>
+        <label class="field">Password <input id="certPassword" type="password" autocomplete="off" /></label>
+        <label class="field">Reason <input id="certReason" type="text" value="I approve this document" maxlength="120" /></label>
+        <menu>
+          <button type="button" data-cancel>Cancel</button>
+          <button value="ok" type="submit" class="primary">Sign and save copy</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <input id="fileInput" type="file" accept="application/pdf,.pdf" hidden />
+    <div id="toast" role="status" hidden></div>
+    <div id="printRoot"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

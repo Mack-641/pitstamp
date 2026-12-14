@@ -1,0 +1,14 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The least the main window needs: its own title and close guard, yes/no prompts, and opening web links in the browser. File dialogs and file access go through the app's own commands, which only allow files the user chose.",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-destroy",
+    "core:window:allow-set-title",
+    "dialog:allow-message",
+    "opener:allow-open-url",
+    "opener:allow-default-urls"
+  ]
+}

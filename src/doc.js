@@ -182,6 +182,7 @@ export class Doc {
       settings: env.settings,
       snap: (pv, pt) => this.#snapToLine(pv, pt),
     });
+    this.annotator.onDocStep = (step, otherStack) => this.replayDocStep(step, otherStack).catch(env.onError);
 
     this.pageObserver = new IntersectionObserver((entries) => {
       for (const entry of entries) {
@@ -259,7 +260,8 @@ export class Doc {
    *   view      { page, zoomMode, scale } to restore (remembered from last time)
    *   annots    annotations to keep instead of importing from the file
    */
-  async load({ bytes, path = null, name = 'document.pdf' }, { keepView = false, view = null, annots = null } = {}) {
+  async load({ bytes, path = null, name = 'document.pdf' }, { keepView = false, view = null, annots = null, keepHistory = false } = {}) {
+    if (!keepView) { this.original = bytes; this.touched = false; } // the file exactly as first opened, for "Restore original"
     let pdf = await this.#open(bytes, name);
     if (!pdf) return false;
     let imported = annots;
@@ -306,7 +308,7 @@ export class Doc {
     pages.forEach((p) => this.pageObserver.observe(p.el));
     this.#buildThumbs();
     await this.#buildOutline();
-    this.annotator.setAnnots(imported);
+    this.annotator.setAnnots(imported, { keepHistory });
 
     this.hasSignature = !!info?.IsSignaturesPresent;
 
@@ -350,6 +352,7 @@ export class Doc {
 
   setDirty(dirty) {
     this.dirty = dirty;
+    if (dirty) this.touched = true;
     this.env.onState(this);
   }
 
@@ -373,10 +376,40 @@ export class Doc {
    * moves the unsaved annotations to match. Form values typed so far are kept.
    */
   async editPages(edit, remap) {
-    const bytes = await edit(await this.#formBytes());
+    const before = await this.#docStep();
+    const bytes = await edit(before.bytes);
     remap?.(this.annotator);
     const annots = this.annotator.annots.map(({ id, ...rest }) => rest);
-    await this.load({ bytes, path: this.path, name: this.name }, { keepView: true, annots });
+    await this.load({ bytes, path: this.path, name: this.name }, { keepView: true, annots, keepHistory: true });
+    this.annotator.pushDocStep(before);
+    this.setDirty(true);
+  }
+
+  /** The whole document as it is now (file bytes with form values, plus annotations): one undo step. */
+  async #docStep() {
+    return { bytes: await this.#formBytes(), annots: this.annotator.snapshot() };
+  }
+
+  /** Undo/redo of a whole-document step: swaps the current state with the recorded one. */
+  async replayDocStep(step, otherStack) {
+    otherStack.push(await this.#docStep());
+    const annots = JSON.parse(step.annots).map(({ id, ...rest }) => rest);
+    await this.load({ bytes: step.bytes, path: this.path, name: this.name }, { keepView: true, annots, keepHistory: true });
+    this.setDirty(true);
+  }
+
+  /** Whether the document differs from the file as it was first opened in this session. */
+  get canRestoreOriginal() {
+    return !!this.original && !!this.touched;
+  }
+
+  /** Puts back the file exactly as it was first opened. Undoable; nothing is written until Save. */
+  async restoreOriginal() {
+    const before = await this.#docStep();
+    const original = this.original;
+    await this.load({ bytes: original, path: this.path, name: this.name }, { keepView: true, keepHistory: true });
+    this.original = original;
+    this.annotator.pushDocStep(before);
     this.setDirty(true);
   }
 

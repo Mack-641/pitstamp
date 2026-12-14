@@ -50,7 +50,8 @@
         <button data-tool="line" data-icon="line" title="Line (L)" data-doc></button>
         <button data-tool="arrow" data-icon="arrow" title="Arrow (A)" data-doc></button>
         <button data-tool="note" data-icon="note" title="Sticky note (N)" data-doc></button>
-        <button data-tool="check" data-icon="check" title="Check mark (C)" data-doc></button>
+        <button data-tool="check" data-icon="check" title="Tick mark (C)" data-doc></button>
+        <button data-tool="cross" data-icon="cross" title="Cross mark (X)" data-doc></button>
         <button data-tool="date" data-icon="date" title="Insert today's date" data-doc></button>
         <button id="btnSign" data-icon="sign" title="Signature or initials (S)" data-doc></button>
       </div>
@@ -130,6 +131,7 @@
     </main>
 
     <div id="menu" role="menu" hidden>
+      <button role="menuitem" data-action="restore">Restore original (as opened)</button>
       <button role="menuitem" data-action="flatten" data-doc>Save flattened copy&hellip;</button>
       <button role="menuitem" data-action="certify" data-doc>Sign with certificate&hellip;</button>
       <hr />
@@ -178,6 +180,19 @@
         <menu>
           <button type="button" id="sigCancel">Cancel</button>
           <button type="button" id="sigOk" class="primary">Place on page</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog id="overwriteDialog">
+      <form method="dialog">
+        <h2>Replace the original file?</h2>
+        <p>Saving will overwrite <strong id="overwriteName"></strong> with your changes. The version on disk now cannot be brought back once you close Pitstamp.</p>
+        <p class="hint">Not sure? Save a copy and keep the original untouched.</p>
+        <menu>
+          <button type="button" data-cancel>Cancel</button>
+          <button value="replace" type="submit">Replace original</button>
+          <button value="copy" type="submit" class="primary" autofocus>Save a copy&hellip;</button>
         </menu>
       </form>
     </dialog>

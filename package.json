@@ -1,7 +1,7 @@
 {
   "name": "pitstamp",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "A small, offline PDF reader that annotates, fills forms and signs",
   "license": "MIT",
   "type": "module",

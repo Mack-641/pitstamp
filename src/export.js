@@ -11,7 +11,7 @@ import {
   PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFString, StandardFonts,
   concatTransformationMatrix, drawObject, popGraphicsState, pushGraphicsState,
 } from 'pdf-lib';
-import { ASCENT, LINE_HEIGHT, NOTE_SIZE, arrowHead, checkPoints, needsUnicode, textSize } from './annots.js';
+import { ASCENT, LINE_HEIGHT, NOTE_SIZE, arrowHead, checkPoints, crossStrokes, needsUnicode, textSize } from './annots.js';
 
 const MARKER = PDFName.of('Pitstamp');
 const LEGACY_MARKERS = ['LitePDF', 'Inkwren'].map((name) => PDFName.of(name)); // the app's earlier names: still read, never written
@@ -97,6 +97,17 @@ const builders = {
 
   check(a, P) {
     return builders.ink({ ...a, pts: checkPoints(a) }, P);
+  },
+
+  cross(a, P) {
+    const strokes = crossStrokes(a).map((s) => s.map(([x, y]) => P(x, y)));
+    return {
+      subtype: 'Ink',
+      pts: strokes.flat(),
+      pad: a.width,
+      ops: `${strokeSetup(a)} ${strokes.map((s) => `${polyline(s)} S`).join(' ')}`,
+      extra: { InkList: strokes.map((s) => s.flat().map(n)), BS: { W: a.width } },
+    };
   },
 
   rect(a, P) {
@@ -315,6 +326,7 @@ function cleanAnnot(raw) {
     case 'rect':
     case 'ellipse':
     case 'check':
+    case 'cross':
       return allNums(box, ['x', 'y', 'w', 'h']) ? { type: raw.type, color, width, ...box } : null;
     case 'text': {
       const size = num(raw.size, 4, 144) ?? 12;

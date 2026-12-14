@@ -13,7 +13,7 @@ leaves your computer), a stamp for signing and approving.
 ## Features
 
 - **Read**: tabs, continuous scroll, zoom (fit width / fit page / Ctrl+wheel), thumbnails, outline, find with match stepping, links, print, password-protected files, pan tool, dark theme and inverted "night" pages. Remembers page and zoom per file, and recent files.
-- **Annotate**: highlight (text selection, or drag a box on scans), text, freehand, rectangle, ellipse, line, arrow, sticky note, check mark. Move, resize, recolour, undo/redo. Annotations saved by Pitstamp stay editable when the file is reopened.
+- **Annotate**: highlight (text selection, or drag a box on scans), text, freehand, rectangle, ellipse, line, arrow, sticky note, tick and cross marks. Move, resize, recolour, undo/redo. Annotations saved by Pitstamp stay editable when the file is reopened.
 - **Fill forms**: interactive AcroForm fields. For flat forms, the Text, Check and Date tools; text snaps onto a form line under the click.
 - **Sign**: draw, type or load an image (optional white-background removal). Keep several for reuse, e.g. signature and initials.
 - **Certificate signatures**: More > Sign with certificate adds a cryptographic signature from a `.p12` / `.pfx` file and saves a signed copy.
@@ -68,6 +68,12 @@ Saving: form values are written by PDF.js (`saveDocument`), annotations are then
 added by pdf-lib, the file is written to a temp file and renamed over the
 target, and the view reloads from the saved bytes.
 
+## Keeping your original safe
+
+- The first time you save over a file you opened, Pitstamp asks: **Save a copy** (the default), **Replace original**, or cancel.
+- After saving, undo still works, so a wrong save can be undone and saved again.
+- **More > Restore original (as opened)** puts back the file exactly as it was when you opened it, for as long as it stays open. That too can be undone.
+
 ## Keyboard
 
 `Ctrl+O` open, `Ctrl+S` save, `Ctrl+Shift+S` save as, `Ctrl+P` print, `Ctrl+W` close tab, `Ctrl+Tab` next tab,
@@ -76,7 +82,7 @@ target, and the view reloads from the saved bytes.
 `PgUp` / `PgDn` / `Space` / `Home` / `End` and the arrow keys scroll; with an annotation selected the arrow keys nudge it (`Shift` for bigger steps).
 `Ctrl+wheel` and touchpad pinch zoom around the pointer. `Ctrl+1` actual size, `Ctrl+2` fit page (`Ctrl+0` fit width).
 Tools: `V` select, `P` pan, `H` highlight, `T` text, `D` draw, `R` rectangle, `E` ellipse,
-`L` line, `A` arrow, `N` note, `C` check, `S` sign. Double-click a text box or note to edit it.
+`L` line, `A` arrow, `N` note, `C` tick, `X` cross, `S` sign. Double-click a text box or note to edit it.
 
 ## Known limits
 
@@ -85,7 +91,7 @@ Tools: `V` select, `P` pan, `H` highlight, `T` text, `D` draw, `R` rectangle, `E
 - Password-protected PDFs open, but cannot be saved into, signed, or have their pages edited.
 - Certificate signing produces a valid `adbe.pkcs7.detached` signature with no visible signature box and no timestamp authority. Any later save of the signed file invalidates it (Pitstamp warns first).
 - Appended pages keep their appearance, but form fields on them are no longer fillable.
-- Undo history is cleared by saving and by page edits.
+- Undo covers annotations, signatures and page edits (rotate, delete, move, insert), and survives saving. Text typed into form fields uses the field's own Ctrl+Z, not the toolbar undo. History is gone once the document is closed.
 - XFA forms and PDF JavaScript are not supported (scripting is deliberately off).
 - Remembered signatures are kept in the app's local storage, unencrypted.
 - The app only reopens files you chose in it before (the 50 most recent); anything else has to be opened through Open, drag and drop, or "Open with".

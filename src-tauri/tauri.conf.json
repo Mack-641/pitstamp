@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Pitstamp",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "identifier": "app.pitstamp.reader",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -17,7 +17,8 @@
         "width": 1200,
         "height": 860,
         "minWidth": 720,
-        "minHeight": 480
+        "minHeight": 480,
+        "zoomHotkeysEnabled": true
       }
     ],
     "security": {

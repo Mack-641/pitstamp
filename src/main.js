@@ -11,7 +11,7 @@ import { initSignature } from './signature.js';
 import * as platform from './platform.js';
 
 const SWATCHES = ['#ffd400', '#7bd148', '#46c8f5', '#ff7eb6', '#d32f2f', '#1a73e8', '#111111'];
-const TOOL_KEYS = { v: 'select', p: 'pan', h: 'highlight', t: 'text', d: 'ink', r: 'rect', e: 'ellipse', l: 'line', a: 'arrow', n: 'note', c: 'check' };
+const TOOL_KEYS = { v: 'select', p: 'pan', h: 'highlight', t: 'text', d: 'ink', r: 'rect', e: 'ellipse', l: 'line', a: 'arrow', n: 'note', c: 'check', x: 'cross' };
 
 const $ = (id) => document.getElementById(id);
 const scroller = $('scroller');
@@ -60,6 +60,9 @@ function toast(message, ms = 4000) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { el.hidden = true; }, ms);
 }
+
+// Nothing should fail silently: an unexpected error is shown, not just logged.
+window.addEventListener('unhandledrejection', (e) => reportError(e.reason));
 
 function reportError(err) {
   console.error(err);
@@ -203,6 +206,7 @@ function sync() {
   if (!doc) { renderRecent(); $('sidebar').hidden = true; }
   for (const el of document.querySelectorAll('[data-doc]')) el.disabled = !doc;
   $('btnSave').disabled = !doc?.dirty;
+  document.querySelector('[data-action="restore"]').disabled = !doc?.canRestoreOriginal;
   platform.setTitle(doc ? `${doc.dirty ? '• ' : ''}${doc.name} - Pitstamp` : 'Pitstamp').catch(() => {});
 
   for (const b of document.querySelectorAll('#tools [data-tool]')) b.classList.toggle('active', !!doc && b.dataset.tool === annotator.tool);
@@ -290,17 +294,50 @@ const save = (saveAs = false) => run(async () => {
   document.activeElement?.blur(); // commit any field or text box being edited
   if (doc.hasSignature && !(await platform.confirmAction('This document is digitally signed. Saving changes will invalidate the signature. Save anyway?'))) return;
   let { path, name } = doc;
+  // Saving over the file you opened replaces it for good, so ask the first time
+  // (per document). "Save a copy" is the safe default.
+  if (platform.isTauri && !saveAs && path && !doc.overwriteOk) {
+    const choice = await askOverwrite(name);
+    if (choice === 'cancel') return;
+    if (choice === 'copy') saveAs = true;
+  }
+  const replacing = !saveAs && !!path;
   if (platform.isTauri && (saveAs || !path)) {
-    path = await platform.pickSavePath(path || name);
+    path = await platform.pickSavePath(saveAs && doc.path ? withSuffix(name, 'edited') : path || name);
     if (!path) return;
     name = path.split(/[\\/]/).pop();
   }
   const bytes = await doc.currentBytes();
   await platform.writePdf(bytes, path, name);
-  // Reload from what was written so the view always matches the file.
-  await doc.load({ bytes, path, name }, { keepView: true });
+  // Reload from what was written so the view always matches the file. Undo history
+  // is kept, so a save is never a point of no return while the document stays open.
+  const original = doc.original;
+  await doc.load({ bytes, path, name }, { keepView: true, keepHistory: true });
+  doc.original = original;
+  doc.touched = true;
+  doc.annotator.forgetSignaturesInHistory();
+  doc.overwriteOk = true; // this file is now one the user chose to write to
   rememberRecent(doc);
-  toast(platform.isTauri ? `Saved ${name}` : `Downloaded ${name}`);
+  sync();
+  toast(platform.isTauri ? (replacing ? `Saved over ${name}. Undo still works; "Restore original" is in the More menu.` : `Saved ${name}`) : `Downloaded ${name}`, replacing ? 7000 : 4000);
+});
+
+/** Asks before the first save over an existing file. Resolves to 'replace', 'copy' or 'cancel'. */
+function askOverwrite(name) {
+  const dialog = $('overwriteDialog');
+  $('overwriteName').textContent = name;
+  dialog.returnValue = 'cancel';
+  dialog.showModal();
+  return new Promise((resolve) => {
+    dialog.addEventListener('close', () => resolve(['replace', 'copy'].includes(dialog.returnValue) ? dialog.returnValue : 'cancel'), { once: true });
+  });
+}
+
+const restoreOriginal = () => run(async () => {
+  const doc = active;
+  if (!doc?.canRestoreOriginal) return;
+  await doc.restoreOriginal();
+  toast('Back to the file as you opened it. Undo brings your changes back; Save writes it.', 7000);
 });
 
 const saveFlattened = () => run(async () => {
@@ -539,6 +576,7 @@ document.addEventListener('click', () => { menu.hidden = true; });
 menu.addEventListener('click', (e) => {
   const action = e.target.closest('[data-action]')?.dataset.action;
   if (action === 'flatten') saveFlattened();
+  if (action === 'restore') restoreOriginal();
   if (action === 'certify') signWithCertificate();
   if (action === 'theme') { store.set('theme', document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); applyTheme(); }
   if (action === 'night') { store.set('night', !store.get('night', false)); applyTheme(); }
@@ -552,8 +590,21 @@ scroller.addEventListener('scroll', () => {
   clearTimeout(viewTimer);
   viewTimer = setTimeout(() => rememberView(active), 800);
 });
+// Some mouse drivers and utilities deliver the wheel without its Ctrl flag, so the
+// key itself is tracked too.
+let ctrlHeld = false;
+for (const type of ['keydown', 'keyup']) {
+  window.addEventListener(type, (e) => { ctrlHeld = e.ctrlKey || e.metaKey; }, true);
+}
+window.addEventListener('blur', () => { ctrlHeld = false; });
+const zoomWheel = (e) => e.ctrlKey || e.metaKey || ctrlHeld || e.getModifierState?.('Control');
+
+// Ctrl+wheel anywhere else must not zoom the whole interface.
+window.addEventListener('wheel', (e) => { if (zoomWheel(e) && !e.target.closest?.('#scroller')) e.preventDefault(); }, { passive: false });
+
 scroller.addEventListener('wheel', (e) => {
-  if (!e.ctrlKey || !active) return;
+  if (!zoomWheel(e)) return;
+  if (!active) { e.preventDefault(); return; }
   e.preventDefault();
   // Zoom around the pointer, so what you are looking at stays under it.
   const box = scroller.getBoundingClientRect();

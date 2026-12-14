@@ -8,7 +8,7 @@
 //   highlight { rects: [{x,y,w,h}], color }
 //   text      { x, y, text, size, color }          (y = top of first line)
 //   ink       { pts: [[x,y],...], color, width }
-//   rect / ellipse / check { x, y, w, h, color, width }
+//   rect / ellipse / check / cross { x, y, w, h, color, width }
 //   line / arrow           { x1, y1, x2, y2, color, width }
 //   note      { x, y, text, color }
 //   sig       { x, y, w, h, src }                   (src = PNG data URL)
@@ -31,7 +31,7 @@ export const ASCENT = 0.9;
 export const NOTE_SIZE = 18;
 
 const DRAG_TOOLS = new Set(['ink', 'rect', 'ellipse', 'line', 'arrow']);
-const BOX_TYPES = new Set(['rect', 'ellipse', 'check', 'sig']);
+const BOX_TYPES = new Set(['rect', 'ellipse', 'check', 'cross', 'sig']);
 export const DEFAULT_SETTINGS = () => ({ colors: { highlight: '#ffd400', note: '#ffd400', text: '#111111', shape: '#d32f2f' }, width: 2, size: 12 });
 const colorGroup = (type) => (type === 'date' ? 'text' : ['highlight', 'note', 'text'].includes(type) ? type : 'shape');
 
@@ -44,6 +44,15 @@ export function textSize(a) {
     w: Math.max(a.size, ...lines.map((l) => measureCtx.measureText(l).width)),
     h: lines.length * a.size * LINE_HEIGHT,
   };
+}
+
+/** The two strokes of a cross mark (the opposite of a tick). */
+export function crossStrokes(a) {
+  const m = 0.14;
+  return [
+    [[a.x + a.w * m, a.y + a.h * m], [a.x + a.w * (1 - m), a.y + a.h * (1 - m)]],
+    [[a.x + a.w * (1 - m), a.y + a.h * m], [a.x + a.w * m, a.y + a.h * (1 - m)]],
+  ];
 }
 
 export function checkPoints(a) {
@@ -180,12 +189,14 @@ export class Annotator {
   }
 
   /** Replaces all annotations (used when importing from a saved file or after page edits). */
-  setAnnots(annots) {
+  setAnnots(annots, { keepHistory = false } = {}) {
     this.#closeEditor();
     this.annots = annots.map((a) => ({ ...a, id: `a${this.nextId++}` }));
     if (this.annots.some((x) => x.text && needsUnicode(x.text))) this.#loadUnicodeFont();
-    this.undoStack = [];
-    this.redoStack = [];
+    if (!keepHistory) {
+      this.undoStack = [];
+      this.redoStack = [];
+    }
     this.selectedId = null;
     this.renderAll();
     this.onState();
@@ -352,10 +363,35 @@ export class Annotator {
   #timeTravel(from, to) {
     if (!from.length) return;
     this.#closeEditor();
+    const entry = from.pop();
+    // A whole-document step (page edit, restore original) is replayed by the document itself.
+    if (typeof entry !== 'string') { this.onDocStep?.(entry, to); return; }
     to.push(this.#snapshot());
-    this.annots = JSON.parse(from.pop());
+    this.annots = JSON.parse(entry);
     this.selectedId = null;
     this.#changed();
+  }
+
+  /** The annotations as an undo step (a string), for whole-document undo steps. */
+  snapshot() { return this.#snapshot(); }
+
+  /**
+   * Records a whole-document undo step: `{ bytes, annots }` as they were before the change.
+   * Only a few are kept (each holds a copy of the file); older history goes with them.
+   */
+  pushDocStep(step) {
+    this.undoStack.push(step);
+    this.redoStack = [];
+    const docSteps = this.undoStack.map((e, i) => (typeof e === 'string' ? -1 : i)).filter((i) => i >= 0);
+    if (docSteps.length > 6) this.undoStack.splice(0, docSteps[docSteps.length - 7] + 1);
+    this.onState();
+  }
+
+  /** After a save, placed signatures are part of the page: undo must not bring them back as a second copy. */
+  forgetSignaturesInHistory() {
+    const strip = (entry) => (typeof entry === 'string' ? JSON.stringify(JSON.parse(entry).filter((x) => x.type !== 'sig')) : entry);
+    this.undoStack = this.undoStack.map(strip);
+    this.redoStack = this.redoStack.map(strip);
   }
 
   #add(annot) {
@@ -404,6 +440,9 @@ export class Annotator {
         break;
       case 'check':
         withHit('path', { d: path(checkPoints(a)) });
+        break;
+      case 'cross':
+        withHit('path', { d: crossStrokes(a).map(path).join(' ') });
         break;
       case 'line':
       case 'arrow':
@@ -536,9 +575,9 @@ export class Annotator {
       this.#closeEditor();
       const a = { id: `a${this.nextId++}`, type: 'note', page, x: pt.x - NOTE_SIZE / 2, y: pt.y - NOTE_SIZE / 2, text: '', color };
       this.#openEditor(a, true);
-    } else if (this.tool === 'check') {
+    } else if (this.tool === 'check' || this.tool === 'cross') {
       const s = 16;
-      this.#mutate(() => this.#add({ type: 'check', page, x: pt.x - s / 2, y: pt.y - s / 2, w: s, h: s, color: this.colors.text, width: 2 }));
+      this.#mutate(() => this.#add({ type: this.tool, page, x: pt.x - s / 2, y: pt.y - s / 2, w: s, h: s, color: this.colors.text, width: 2 }));
     } else if (this.tool === 'sig' && this.pendingSig) {
       const { src, aspect } = this.pendingSig;
       const w = Math.min(170, pv.width * 0.5);
@@ -609,7 +648,7 @@ export class Annotator {
     if (handle === 'p2') { a.x2 = p.x; a.y2 = p.y; return; }
     a.w = Math.max(6, p.x - a.x);
     if (a.type === 'sig') a.h = a.w / a.aspect;
-    else if (a.type === 'check') a.h = a.w;
+    else if (a.type === 'check' || a.type === 'cross') a.h = a.w;
     else a.h = Math.max(6, p.y - a.y);
   }
 

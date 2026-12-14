@@ -20,6 +20,7 @@ const ICONS = {
   arrow: 'M5 19L19 5M10 5h9v9',
   note: 'M5 4h14v11l-5 5H5zM14 20v-5h5',
   check: 'M5 13l4 4L19 7',
+  cross: 'M6 6l12 12M18 6L6 18',
   date: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
   sign: 'M3 17c3-6 5-9 6-9s-1 9 1 9 3-5 4-5 1 3 2 3 2-1 4-1M3 21h18',
   undo: 'M4 9h10a5 5 0 0 1 0 10H8M4 9l4-4M4 9l4 4',

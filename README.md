@@ -1,3 +1,5 @@
+<p align="center"><img src="src/brand/icon.svg" width="96" alt="Inkwren logo"></p>
+
 # Inkwren
 
 A small cross-platform PDF reader (Windows, macOS, Linux) built with Tauri.

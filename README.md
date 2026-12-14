@@ -22,10 +22,13 @@ leaves your computer), a stamp for signing and approving.
 
 ## Install
 
-There are no published releases yet. Build the installer yourself with
-`npm run app:build` (see below); on Windows it produces a per-user setup file
-that needs no administrator rights and registers Pitstamp for `.pdf` files.
-Builds are not code-signed, so Windows SmartScreen warns on first run.
+**Windows 10/11:** download the setup file from the
+[latest release](https://github.com/Mack-641/pitstamp/releases/latest) and run it.
+It installs for your user only (no administrator rights) and registers Pitstamp
+for `.pdf` files. Builds are not code-signed yet, so Windows SmartScreen warns
+on first run: choose *More info > Run anyway*.
+
+**macOS and Linux:** build from source, below.
 
 ## Build and run
 

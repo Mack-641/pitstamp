@@ -48,7 +48,7 @@ export async function signWithCertificate(pdfBytes, p12Bytes, passphrase, info =
     location: info.location || '',
     contactInfo: info.contact || '',
     signatureLength: 16384,
-    appName: 'Inkwren',
+    appName: 'Pitstamp',
   });
   // The byte-range maths needs a classic (uncompressed) cross-reference table.
   const prepared = await doc.save({ useObjectStreams: false });

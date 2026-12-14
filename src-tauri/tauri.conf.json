@@ -1,8 +1,8 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "Inkwren",
+  "productName": "Pitstamp",
   "version": "0.2.0",
-  "identifier": "app.inkwren.reader",
+  "identifier": "app.pitstamp.reader",
   "build": {
     "beforeDevCommand": "npm run dev",
     "beforeBuildCommand": "npm run build",
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Inkwren",
+        "title": "Pitstamp",
         "width": 1200,
         "height": 860,
         "minWidth": 720,

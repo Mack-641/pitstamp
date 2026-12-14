@@ -2,7 +2,7 @@
 // Always resolves to a tightly-cropped transparent PNG data URL.
 // Several signatures (e.g. full signature + initials) can be kept for reuse.
 
-const STORE_KEY = 'inkwren.signatures';
+const STORE_KEY = 'pitstamp.signatures';
 const MAX_SAVED = 6;
 const $ = (id) => document.getElementById(id);
 

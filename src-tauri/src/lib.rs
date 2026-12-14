@@ -151,7 +151,7 @@ fn write_file(app: AppHandle, request: Request<'_>) -> Result<(), String> {
     }
 
     let mut tmp = path.clone().into_os_string();
-    tmp.push(".inkwren-tmp");
+    tmp.push(".pitstamp-tmp");
     let tmp = PathBuf::from(tmp);
     std::fs::write(&tmp, data).map_err(|e| format!("Could not write file: {e}"))?;
     std::fs::rename(&tmp, &path).map_err(|e| {

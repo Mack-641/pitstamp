@@ -1,6 +1,6 @@
 # Security
 
-Inkwren opens files from strangers, so it is built to assume a PDF may be hostile.
+Pitstamp opens files from strangers, so it is built to assume a PDF may be hostile.
 
 ## How it is locked down
 
@@ -16,7 +16,7 @@ Inkwren opens files from strangers, so it is built to assume a PDF may be hostil
   app; after you confirm, `http`, `https` and `mailto` links open in your browser.
 - **Least privilege.** The window may only set its title, ask yes/no questions
   and open a web link (`src-tauri/capabilities/default.json`).
-- **Data stored in a PDF is validated.** Annotations Inkwren reads back from a
+- **Data stored in a PDF is validated.** Annotations Pitstamp reads back from a
   file are rebuilt field by field before use.
 - **Secrets.** A certificate password is used for one signing and then dropped;
   it is never written to disk. A PDF's open password is kept in memory only

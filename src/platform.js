@@ -60,7 +60,7 @@ export async function writePdf(bytes, path, name) {
 export async function confirmAction(message) {
   if (isTauri) {
     const { ask } = await import('@tauri-apps/plugin-dialog');
-    return ask(message, { title: 'Inkwren', kind: 'warning' });
+    return ask(message, { title: 'Pitstamp', kind: 'warning' });
   }
   return window.confirm(message);
 }

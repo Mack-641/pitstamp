@@ -1,12 +1,12 @@
 [package]
-name = "inkwren"
+name = "pitstamp"
 version = "0.2.0"
 description = "A lightweight PDF reader: view, annotate, fill forms, sign"
 edition = "2021"
 license = "MIT"
 
 [lib]
-name = "inkwren_lib"
+name = "pitstamp_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

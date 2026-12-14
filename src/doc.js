@@ -150,7 +150,7 @@ export class Doc {
   constructor(env) {
     this.env = env;
     this.pdf = null;
-    this.bytes = null;   // the file as loaded/saved, without Inkwren's own annotations
+    this.bytes = null;   // the file as loaded/saved, without Pitstamp's own annotations
     this.path = null;
     this.name = '';
     this.pages = [];
@@ -270,7 +270,7 @@ export class Doc {
       try {
         // PDF.js exposes non-standard Info entries as a Map (a plain object in older versions).
         const custom = info?.Custom;
-        if (['Inkwren', 'LitePDF'].some((key) => (custom instanceof Map ? custom.has(key) : custom?.[key]))) {
+        if (['Pitstamp', 'Inkwren', 'LitePDF'].some((key) => (custom instanceof Map ? custom.has(key) : custom?.[key]))) {
           const extracted = await extractAnnots(bytes);
           if (extracted.annots.length) {
             const stripped = await this.#open(extracted.bytes, name);
@@ -283,7 +283,7 @@ export class Doc {
           }
         }
       } catch (err) {
-        console.warn('Could not import existing Inkwren annotations', err);
+        console.warn('Could not import existing Pitstamp annotations', err);
       }
     }
     // A reload (after save or a page edit) should leave the view exactly where it was.

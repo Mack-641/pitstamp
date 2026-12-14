@@ -26,10 +26,10 @@ const settings = DEFAULT_SETTINGS();
 
 const store = {
   get(key, fallback) {
-    try { return JSON.parse(localStorage.getItem(`inkwren.${key}`)) ?? fallback; } catch { return fallback; }
+    try { return JSON.parse(localStorage.getItem(`pitstamp.${key}`)) ?? fallback; } catch { return fallback; }
   },
   set(key, value) {
-    try { localStorage.setItem(`inkwren.${key}`, JSON.stringify(value)); } catch { /* best effort */ }
+    try { localStorage.setItem(`pitstamp.${key}`, JSON.stringify(value)); } catch { /* best effort */ }
   },
 };
 
@@ -203,7 +203,7 @@ function sync() {
   if (!doc) { renderRecent(); $('sidebar').hidden = true; }
   for (const el of document.querySelectorAll('[data-doc]')) el.disabled = !doc;
   $('btnSave').disabled = !doc?.dirty;
-  platform.setTitle(doc ? `${doc.dirty ? '• ' : ''}${doc.name} - Inkwren` : 'Inkwren').catch(() => {});
+  platform.setTitle(doc ? `${doc.dirty ? '• ' : ''}${doc.name} - Pitstamp` : 'Pitstamp').catch(() => {});
 
   for (const b of document.querySelectorAll('#tools [data-tool]')) b.classList.toggle('active', !!doc && b.dataset.tool === annotator.tool);
   $('btnSign').classList.toggle('active', annotator?.tool === 'sig');
@@ -639,4 +639,4 @@ platform.initShell({
 }).catch(reportError);
 
 // Handy for automated tests and debugging from the devtools console.
-if (import.meta.env.DEV) window.inkwren = { tabs, openFile, get active() { return active; } }; // test hook, not shipped
+if (import.meta.env.DEV) window.pitstamp = { tabs, openFile, get active() { return active; } }; // test hook, not shipped

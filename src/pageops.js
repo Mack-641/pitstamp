@@ -38,8 +38,8 @@ export async function extractPages(bytes, indices) {
   const source = await load(bytes);
   const out = await PDFDocument.create();
   for (const page of await out.copyPages(source, indices)) out.addPage(page);
-  // Carry over the marker that makes Inkwren's own annotations editable again on open.
-  const marker = PDFName.of('Inkwren');
+  // Carry over the marker that makes Pitstamp's own annotations editable again on open.
+  const marker = PDFName.of('Pitstamp');
   const flag = source.getInfoDict().get(marker);
   if (flag) out.getInfoDict().set(marker, flag);
   return out.save();

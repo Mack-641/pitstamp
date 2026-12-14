@@ -2,7 +2,7 @@
 //
 // Highlights, text, drawings, shapes and notes become real PDF annotations
 // (with appearance streams), so other readers can show, move or delete them.
-// Each one also carries its Inkwren description under a private /Inkwren key,
+// Each one also carries its Pitstamp description under a private /Pitstamp key,
 // which is how extractAnnots() turns them back into editable objects on open.
 // Signatures are drawn into the page content itself so they cannot be lifted
 // off the page as an annotation.
@@ -13,8 +13,8 @@ import {
 } from 'pdf-lib';
 import { ASCENT, LINE_HEIGHT, NOTE_SIZE, arrowHead, checkPoints, needsUnicode, textSize } from './annots.js';
 
-const MARKER = PDFName.of('Inkwren');
-const LEGACY_MARKER = PDFName.of('LitePDF'); // the app's earlier name: still read, never written
+const MARKER = PDFName.of('Pitstamp');
+const LEGACY_MARKERS = ['LitePDF', 'Inkwren'].map((name) => PDFName.of(name)); // the app's earlier names: still read, never written
 const UNICODE_FONT_URL = new URL('fonts/DejaVuSans.ttf', document.baseURI).href;
 
 const n = (v) => +v.toFixed(3);
@@ -194,11 +194,11 @@ function addAnnotation(doc, page, a, spec, flatten) {
     Rect: rect,
     F: 4, // print
     P: page.ref,
-    NM: PDFString.of(`inkwren-${a.id}-${Date.now().toString(36)}`),
+    NM: PDFString.of(`pitstamp-${a.id}-${Date.now().toString(36)}`),
     M: PDFString.of(pdfDate()),
     Contents: PDFHexString.fromText(spec.contents ?? ''),
     AP: { N: appearance },
-    Inkwren: PDFHexString.fromText(JSON.stringify(model)),
+    Pitstamp: PDFHexString.fromText(JSON.stringify(model)),
     ...(spec.noColor ? {} : { C: rgb(a.color) }),
     ...spec.extra,
   });
@@ -328,7 +328,7 @@ function cleanAnnot(raw) {
 }
 
 /**
- * Pulls Inkwren's own annotations back out of a file it saved earlier.
+ * Pulls Pitstamp's own annotations back out of a file it saved earlier.
  * Returns the PDF without them plus the editable annotation objects, so the
  * viewer shows each one exactly once (as an editable overlay).
  */
@@ -341,7 +341,7 @@ export async function extractAnnots(bytes) {
     const found = []; // walked backwards (so removal is safe), kept in file order
     for (let i = list.size() - 1; i >= 0; i--) {
       const dict = list.lookupMaybe(i, PDFDict);
-      const stored = dict?.lookup(MARKER) ?? dict?.lookup(LEGACY_MARKER);
+      const stored = [MARKER, ...LEGACY_MARKERS].map((key) => dict?.lookup(key)).find(Boolean);
       if (!(stored instanceof PDFHexString || stored instanceof PDFString)) continue;
       let model = null;
       try { model = cleanAnnot(JSON.parse(stored.decodeText())); } catch { /* unreadable */ }
@@ -354,6 +354,6 @@ export async function extractAnnots(bytes) {
     annots.push(...found);
   });
   doc.getInfoDict().delete(MARKER);
-  doc.getInfoDict().delete(LEGACY_MARKER);
+  for (const key of LEGACY_MARKERS) doc.getInfoDict().delete(key);
   return { bytes: annots.length ? await doc.save() : bytes, annots };
 }

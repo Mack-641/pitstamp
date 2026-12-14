@@ -15,7 +15,7 @@ import { ASCENT, LINE_HEIGHT, NOTE_SIZE, arrowHead, checkPoints, crossStrokes, n
 
 const MARKER = PDFName.of('Pitstamp');
 const LEGACY_MARKERS = ['LitePDF', 'Inkwren'].map((name) => PDFName.of(name)); // the app's earlier names: still read, never written
-const UNICODE_FONT_URL = new URL('fonts/DejaVuSans.ttf', document.baseURI).href;
+const unicodeFontUrl = () => new URL('fonts/DejaVuSans.ttf', document.baseURI).href; // resolved when needed, so this module also loads outside a window (tests)
 
 const n = (v) => +v.toFixed(3);
 const rgb = (hex) => [1, 3, 5].map((i) => n(parseInt(hex.slice(i, i + 2), 16) / 255));
@@ -251,7 +251,7 @@ async function prepareFonts(doc, annots) {
     fonts.latin = { font, key: 'Helv', has: (ch) => { try { font.encodeText(ch); return true; } catch { return false; } } };
   }
   if (texts.some((a) => needsUnicode(a.text))) {
-    const [{ default: fontkit }, response] = await Promise.all([import('@pdf-lib/fontkit'), fetch(UNICODE_FONT_URL)]);
+    const [{ default: fontkit }, response] = await Promise.all([import('@pdf-lib/fontkit'), fetch(unicodeFontUrl())]);
     if (!response.ok) throw new Error('Could not load the bundled Unicode font.');
     doc.registerFontkit(fontkit);
     const font = await doc.embedFont(await response.arrayBuffer(), { subset: true });

@@ -207,3 +207,6 @@ label.field { display: grid; grid-template-columns: 110px 1fr; align-items: cent
   #printRoot img { display: block; width: 100%; height: 100vh; object-fit: contain; page-break-after: always; break-after: page; }
   #printRoot img:last-child { page-break-after: auto; break-after: auto; }
 }
+
+/* Waiting for a system dialog to appear. */
+body.waiting, body.waiting button { cursor: progress; }

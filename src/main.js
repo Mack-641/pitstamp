@@ -253,11 +253,20 @@ function setTool(next) {
 
 // ----------------------------------------------------------------- commands
 
+let openDialogShowing = false;
 async function openViaDialog() {
+  // The system dialog can take a few seconds to appear the first time; a second
+  // click meanwhile must not queue a second dialog behind it.
+  if (openDialogShowing) return;
+  openDialogShowing = true;
+  document.body.classList.add('waiting');
   try {
     const file = await platform.openPdf();
     if (file) await openFile(file);
-  } catch (err) { reportError(err); }
+  } catch (err) { reportError(err); } finally {
+    openDialogShowing = false;
+    document.body.classList.remove('waiting');
+  }
 }
 
 async function openPath(path) {

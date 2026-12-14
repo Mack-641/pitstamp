@@ -1,6 +1,6 @@
 [package]
 name = "pitstamp"
-version = "0.2.1"
+version = "0.2.2"
 description = "A lightweight PDF reader: view, annotate, fill forms, sign"
 edition = "2021"
 license = "MIT"

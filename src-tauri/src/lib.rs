@@ -75,7 +75,8 @@ async fn pick_open(app: AppHandle, window: tauri::WebviewWindow) -> Result<Optio
         .dialog()
         .file()
         .set_parent(&window)
-        .add_filter("PDF", &["pdf"])
+        .set_title("Open a PDF")
+        .add_filter("PDF documents (*.pdf)", &["pdf", "PDF"])
         .blocking_pick_file();
     let Some(path) = picked.and_then(|p| p.into_path().ok()) else {
         return Ok(None);
@@ -165,11 +166,11 @@ fn write_file(app: AppHandle, request: Request<'_>) -> Result<(), String> {
 fn is_app_url(url: &tauri::Url) -> bool {
     match url.scheme() {
         "tauri" | "about" => true,
-        "http" | "https" => match url.host_str() {
-            Some("tauri.localhost") => true,
-            Some("localhost") => cfg!(debug_assertions),
-            _ => false,
-        },
+        "http" | "https" => {
+            let host = url.host_str();
+            // The dev server is only trusted in debug builds.
+            host == Some("tauri.localhost") || (cfg!(debug_assertions) && host == Some("localhost"))
+        }
         _ => false,
     }
 }

@@ -112,7 +112,7 @@ Details and how to report a problem: [SECURITY.md](SECURITY.md).
 
 Issues and pull requests are welcome. `npm run dev` gives you the whole UI in a
 browser with hot reload, which is the quickest way to try a change; run
-`npm run build` and `cargo check` (in `src-tauri`) before opening a pull request.
+Run `npm run check` before opening a pull request. It is the local CI: version numbers agree, no network addresses in the source, the content security policy is still strict, unit tests (`npm test`), the frontend build, `cargo fmt --check` and `cargo clippy`. `npm run check -- --fast` skips clippy.
 
 ## Licence
 

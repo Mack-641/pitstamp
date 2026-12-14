@@ -1,7 +1,7 @@
 {
   "name": "pitstamp",
   "private": true,
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "A small, offline PDF reader that annotates, fills forms and signs",
   "license": "MIT",
   "type": "module",
@@ -10,6 +10,8 @@
     "dev": "npm run assets && vite",
     "build": "npm run assets && vite build",
     "preview": "vite preview",
+    "test": "node --test tests/",
+    "check": "node scripts/check.mjs",
     "tauri": "tauri",
     "app:dev": "tauri dev",
     "app:build": "tauri build"
